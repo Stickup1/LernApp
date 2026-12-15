@@ -5,10 +5,12 @@ import {
   saveStoredProfiles,
   createProfile,
   INITIAL_PROGRESS,
+  recordWordPractice,
 } from './services/storage';
 import { Navbar } from './components/Navbar';
 import { Dashboard } from './components/Dashboard';
 import { FlashcardMode } from './components/flashcard/FlashcardMode';
+import { QuizMode } from './components/quiz/QuizMode';
 import { MemoryMode } from './components/memory/MemoryMode';
 import { ScrambleMode } from './components/scramble/ScrambleMode';
 import { WritingMode } from './components/writing/WritingMode';
@@ -16,7 +18,7 @@ import { MonsterQuest } from './components/monster/MonsterQuest';
 import { VocabManager } from './components/manage/VocabManager';
 import { playSound } from './services/audio';
 import { triggerConfetti, triggerMegaConfetti } from './services/confetti';
-import { expandWordMeanings } from './services/vocabulary';
+import { expandWordMeanings, getDueWords } from './services/vocabulary';
 import { HERO_STAGES } from './data/heroStages';
 
 export const App: React.FC = () => {
@@ -68,7 +70,6 @@ export const App: React.FC = () => {
         ...profile.progress,
         xp: nextXp,
         level: calculatedLevel,
-        wordsPracticedToday: profile.progress.wordsPracticedToday + 1,
       },
     }));
   };
@@ -90,6 +91,7 @@ export const App: React.FC = () => {
   const handleUpdateWordBox = (wordId: string, newBox: number, isCorrect: boolean) => {
     updateActiveProfile(profile => ({
       ...profile,
+      progress: recordWordPractice(profile.progress),
       units: profile.units.map(unit => ({
         ...unit,
         words: unit.words.map(word => {
@@ -246,6 +248,7 @@ export const App: React.FC = () => {
     .flatMap(unit => unit.words)
     .filter(word => word.isActive !== false)
     .flatMap(expandWordMeanings);
+  const reviewWords = getDueWords(activeWords).slice(0, 10);
 
   const handleSelectMode = (mode: LearningMode) => {
     setCurrentMode(mode);
@@ -287,13 +290,27 @@ export const App: React.FC = () => {
             onSelectProfile={handleSelectProfile}
             onCreateProfile={handleCreateProfile}
             onStartMode={handleSelectMode}
+            dueWordCount={reviewWords.length}
           />
         )}
 
-        {currentMode === 'flashcards' && (
+        {(currentMode === 'flashcards' || currentMode === 'review') && (
           <FlashcardMode
-            key={`${activeProfileId}:${selectedUnitId}`}
+            key={`${activeProfileId}:${selectedUnitId}:${currentMode}`}
+            words={currentMode === 'review' ? reviewWords : activeWords}
+            soundEnabled={progress.soundEnabled}
+            voiceAccent={progress.voiceAccent}
+            onUpdateWordBox={handleUpdateWordBox}
+            onAddXp={handleAddXp}
+            onExit={() => setCurrentMode('dashboard')}
+          />
+        )}
+
+        {currentMode === 'quiz' && (
+          <QuizMode
+            key={`${activeProfileId}:${selectedUnitId}:${currentMode}`}
             words={activeWords}
+            allWordsPool={allWordsPool}
             soundEnabled={progress.soundEnabled}
             voiceAccent={progress.voiceAccent}
             onUpdateWordBox={handleUpdateWordBox}

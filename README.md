@@ -1,10 +1,12 @@
 # LernHeld
 
-LernHeld ist eine browserbasierte App zum Üben englischer Vokabeln. Sie bietet fünf Lernmodi, Aussprache und getrennte Lernprofile für mehrere Personen auf demselben Gerät.
+LernHeld ist eine browserbasierte App zum Üben englischer Vokabeln. Sie bietet sechs Lernmodi, gezielte Wiederholungsrunden, Aussprache und getrennte Lernprofile für mehrere Personen auf demselben Gerät.
 
 ## Lernmodi
 
 - **Karteikarten:** Vokabeln wiederholen und den eigenen Kenntnisstand im 5-Fächer-Leitner-System einschätzen.
+- **Wiederholung:** Eine kurze Runde mit bis zu zehn fälligen oder noch nicht geübten Vokabeln. Die Fächer werden nach 0, 1, 3, 7 und 14 Tagen erneut fällig.
+- **Vokabel-Quiz:** Die passende deutsche Übersetzung auswählen; richtige Antworten in Folge geben einen XP-Bonus.
 - **Vokabel-Memory:** Englische und deutsche Kartenpaare finden. Englische Karten werden beim Aufdecken vorgelesen; ein Treffer bringt 10 XP und verbessert das Leitner-Fach. Eine Runde enthält bis zu sechs Paare.
 - **Buchstabensalat:** Englische Wörter aus einzelnen Buchstaben zusammensetzen. Die Groß- und Kleinschreibung wird berücksichtigt; einzelne Schritte können zurückgenommen werden.
 - **Schreib-Trainer:** Die englische Übersetzung eintippen, Hinweise nutzen und die Aussprache anhören oder üben.
@@ -31,7 +33,7 @@ Neue Installationen enthalten keine vorgefertigten Units. Eigene Lerneinheiten u
 
 ## Fortschritt und Datensicherung
 
-Profile, Units, XP, Level und Wortfortschritt werden im `localStorage` des aktuellen Browsers gespeichert. Es gibt keine automatische Cloud-Synchronisierung. Browserdaten zu löschen oder ein anderes Gerät zu verwenden überträgt den Lernstand daher nicht automatisch.
+Profile, Units, XP, Level und Wortfortschritt werden im `localStorage` des aktuellen Browsers gespeichert. Die Tageszahl erhöht sich bei ausgewerteten Wortübungen; eine Serie wird erst nach einer Übung fortgeführt und nicht allein durch das Öffnen der App. Es gibt keine automatische Cloud-Synchronisierung. Browserdaten zu löschen oder ein anderes Gerät zu verwenden überträgt den Lernstand daher nicht automatisch.
 
 Über die Backup-Funktionen können Profile und Fortschritt als JSON-Datei exportiert und auf einem anderen Gerät wieder importiert werden. Die Vokabelverwaltung bietet zusätzlich einen Export und Import der Units.
 

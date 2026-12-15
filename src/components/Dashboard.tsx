@@ -14,6 +14,7 @@ interface DashboardProps {
   onSelectProfile?: (profileId: string) => void;
   onCreateProfile?: () => void;
   onStartMode: (mode: LearningMode) => void;
+  dueWordCount: number;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -26,6 +27,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onSelectProfile,
   onCreateProfile,
   onStartMode,
+  dueWordCount,
 }) => {
   const currentUnit = units.find(u => u.id === selectedUnitId) || units[0];
   const selectedWords = selectedUnitId === 'all'
@@ -163,13 +165,37 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <span>Heute</span>
               <span>{progress.wordsPracticedToday}/{todayGoal}</span>
             </div>
-            <div className="mt-2 h-2.5 bg-white/10 rounded-full overflow-hidden">
+            <div
+              role="progressbar"
+              aria-label="Heutiges Lernziel"
+              aria-valuenow={Math.min(progress.wordsPracticedToday, todayGoal)}
+              aria-valuemin={0}
+              aria-valuemax={todayGoal}
+              className="mt-2 h-2.5 bg-white/10 rounded-full overflow-hidden"
+            >
               <div
                 className="h-full bg-gradient-to-r from-amber-300 via-orange-300 to-emerald-300 rounded-full transition-all duration-500"
                 style={{ width: `${todayProgressPercent}%` }}
               />
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => onStartMode('review')}
+            disabled={dueWordCount === 0}
+            className="w-full rounded-2xl bg-white p-4 text-left text-indigo-950 shadow-md transition-colors hover:bg-indigo-50 disabled:cursor-default disabled:bg-white/70 disabled:text-slate-500"
+          >
+            <span className="block text-sm font-black">Deine Wiederholung</span>
+            <span className="mt-1 block text-xs font-semibold">
+              {dueWordCount > 0
+                ? `${Math.min(dueWordCount, 10)} Vokabeln sind jetzt fällig.`
+                : 'Alles aktuell – später gibt es wieder etwas zu wiederholen.'}
+            </span>
+            <span className="mt-2 block text-xs font-black text-indigo-700">
+              {dueWordCount > 0 ? 'Kurze Runde starten →' : 'Heute nichts fällig'}
+            </span>
+          </button>
 
           <div className="rounded-2xl bg-white/10 border border-white/10 p-3 backdrop-blur-sm">
             <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.12em] text-indigo-100 font-bold">
@@ -242,6 +268,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div
                 key={badge.name}
                 title={`${badge.name} – freigeschaltet ab Level ${badge.level}`}
+                aria-label={`${badge.name}, ${badge.unlocked ? 'freigeschaltet' : `ab Level ${badge.level}`}`}
+                role="img"
                 className={`rounded-2xl border p-2 text-center transition-all ${
                   badge.unlocked
                     ? 'border-white/20 bg-white/10 text-white shadow-sm'
@@ -269,8 +297,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             {onCreateProfile && (
               <button
+                type="button"
                 onClick={onCreateProfile}
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 text-sm font-bold shadow-sm transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 text-sm font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Profil hinzufügen</span>
@@ -316,8 +345,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {familyStats.map(profile => (
               <button
                 key={profile.id}
+                type="button"
                 onClick={() => onSelectProfile?.(profile.id)}
-                className="text-left rounded-3xl border p-4 transition-all hover:-translate-y-0.5 hover:shadow-md"
+                aria-label={`Profil ${profile.name} auswählen`}
+                aria-pressed={activeProfileId === profile.id}
+                className="text-left rounded-3xl border p-4 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
                 style={{
                   borderColor: activeProfileId === profile.id ? profile.palette.accent : '#e2e8f0',
                   background: profile.palette.card,
@@ -388,16 +420,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
           <div className="max-w-md mx-auto space-y-2">
             <h3 className="text-2xl font-black text-slate-800">
-              Noch keine Lerneinheiten vorhanden
+              Bereite deine erste Lernrunde vor
             </h3>
             <p className="text-sm text-slate-500 leading-relaxed">
-              Lege jetzt deine erste Unit an (z. B. <em>Unit 1: My School</em>) und trage deine Vokabeln oder Schulbuch-Listen ein, um mit dem Lernen und den Spielen zu beginnen!
+              <strong>1.</strong> Lege eine Unit an, zum Beispiel <em>My School</em>. <strong>2.</strong> Füge Wörter einzeln hinzu oder importiere eine Liste. <strong>3.</strong> Schalte die Wörter frei – danach kannst du direkt mit Karteikarten, Quiz oder Schreibübungen starten.
             </p>
           </div>
           <div className="pt-2">
             <button
+              type="button"
               onClick={() => onStartMode('manager')}
-              className="px-6 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base rounded-2xl shadow-lg shadow-indigo-200 inline-flex items-center gap-2.5 transition-all hover:scale-105 active:scale-95"
+              className="px-6 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base rounded-2xl shadow-lg shadow-indigo-200 inline-flex items-center gap-2.5 transition-all hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
             >
               <PlusCircle className="w-5 h-5" /> Erste Unit anlegen & Vokabeln eintragen
             </button>
@@ -413,8 +446,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <span>Wähle deine Lerneinheit (Unit)</span>
               </h2>
               <button
+                type="button"
                 onClick={() => onStartMode('manager')}
-                className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition-colors"
+                className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>Unit anlegen / Vokabeln verwalten</span>
@@ -424,8 +458,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {/* Option: All Units */}
               <button
+                type="button"
                 onClick={() => onSelectUnit('all')}
-                className={`p-4 rounded-2xl border text-left transition-all ${
+                className={`p-4 rounded-2xl border text-left transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300 ${
                   selectedUnitId === 'all'
                     ? 'bg-indigo-50 border-indigo-500 shadow-md ring-2 ring-indigo-400/20'
                     : 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-xs'
@@ -447,8 +482,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 return (
                   <button
                     key={unit.id}
+                    type="button"
                     onClick={() => onSelectUnit(unit.id)}
-                    className={`p-4 rounded-2xl border text-left transition-all ${
+                    aria-pressed={isSelected}
+                    className={`p-4 rounded-2xl border text-left transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300 ${
                       isSelected
                         ? 'bg-indigo-50 border-indigo-500 shadow-md ring-2 ring-indigo-400/20'
                         : 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-xs'
@@ -473,8 +510,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-800 text-sm font-semibold flex items-center justify-between">
               <span>Diese Unit hat noch keine Vokabeln eingetragen.</span>
               <button
+                type="button"
                 onClick={() => onStartMode('manager')}
-                className="px-3 py-1 bg-amber-600 text-white rounded-xl text-xs font-bold hover:bg-amber-700"
+                className="px-3 py-1 bg-amber-600 text-white rounded-xl text-xs font-bold hover:bg-amber-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300"
               >
                 Vokabeln hinzufügen
               </button>
@@ -490,9 +528,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {/* 1. Flashcards */}
-          <div
+          <button
+            type="button"
             onClick={() => onStartMode('flashcards')}
-            className="group cursor-pointer bg-white rounded-3xl p-5 border border-slate-200 hover:border-indigo-400 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between"
+            className="group w-full text-left bg-white rounded-3xl p-5 border border-slate-200 hover:border-indigo-400 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
           >
             <div>
               <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-2xl mb-4 group-hover:scale-110 transition-transform">
@@ -502,19 +541,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 Karteikarten
               </h3>
               <p className="text-xs text-slate-500 mt-1">
-                Klassisches 5-Fächer-Lernen. Höre die Aussprache an und schätze dich selbst ein.
+                Übersetze Wörter selbst, höre die Aussprache und übe im 5-Fächer-System.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-700">
-              <span>+10 XP pro Karte</span>
+              <span>XP je nach Hilfen</span>
               <span className="group-hover:translate-x-1 transition-transform">Starten →</span>
             </div>
-          </div>
+          </button>
 
           {/* 2. Vocabulary Memory */}
-          <div
+          <button
+            type="button"
             onClick={() => onStartMode('memory')}
-            className="group cursor-pointer bg-white rounded-3xl p-5 border border-slate-200 hover:border-indigo-400 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between"
+            className="group w-full text-left bg-white rounded-3xl p-5 border border-slate-200 hover:border-indigo-400 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
           >
             <div>
               <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-2xl mb-4 group-hover:scale-110 transition-transform">
@@ -531,12 +571,36 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <span>Bis zu 6 Paare · 10 XP je Treffer</span>
               <span className="group-hover:translate-x-1 transition-transform">Starten →</span>
             </div>
-          </div>
+          </button>
+
+          {/* Quiz Mode */}
+          <button
+            type="button"
+            onClick={() => onStartMode('quiz')}
+            className="group w-full text-left bg-white rounded-3xl p-5 border border-slate-200 hover:border-indigo-400 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-2xl bg-violet-100 text-violet-700 flex items-center justify-center font-bold text-2xl mb-4 group-hover:scale-110 transition-transform">
+                ❓
+              </div>
+              <h3 className="font-black text-lg text-slate-800 group-hover:text-indigo-600 transition-colors">
+                Vokabel-Quiz
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Wähle die passende Übersetzung und sammle Bonuspunkte für richtige Antworten in Folge.
+              </p>
+            </div>
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-violet-700">
+              <span>Mit Streak-Bonus</span>
+              <span className="group-hover:translate-x-1 transition-transform">Starten →</span>
+            </div>
+          </button>
 
           {/* 3. Scramble Mode */}
-          <div
+          <button
+            type="button"
             onClick={() => onStartMode('scramble')}
-            className="group cursor-pointer bg-white rounded-3xl p-5 border border-slate-200 hover:border-indigo-400 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between"
+            className="group w-full text-left bg-white rounded-3xl p-5 border border-slate-200 hover:border-indigo-400 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
           >
             <div>
               <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-2xl mb-4 group-hover:scale-110 transition-transform">
@@ -553,12 +617,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <span>+15 XP pro Wort</span>
               <span className="group-hover:translate-x-1 transition-transform">Starten →</span>
             </div>
-          </div>
+          </button>
 
           {/* 4. Writing Mode */}
-          <div
+          <button
+            type="button"
             onClick={() => onStartMode('writing')}
-            className="group cursor-pointer bg-white rounded-3xl p-5 border border-slate-200 hover:border-indigo-400 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between"
+            className="group w-full text-left bg-white rounded-3xl p-5 border border-slate-200 hover:border-indigo-400 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
           >
             <div>
               <div className="w-12 h-12 rounded-2xl bg-cyan-100 text-cyan-700 flex items-center justify-center font-bold text-2xl mb-4 group-hover:scale-110 transition-transform">
@@ -572,15 +637,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-cyan-700">
-              <span>+20 XP pro Wort</span>
+              <span>XP mit optionalen Hinweisen</span>
               <span className="group-hover:translate-x-1 transition-transform">Starten →</span>
             </div>
-          </div>
+          </button>
 
           {/* 5. Boss Fight: Monster Quest */}
-          <div
+          <button
+            type="button"
             onClick={() => onStartMode('monster')}
-            className="group cursor-pointer bg-gradient-to-br from-pink-500 via-rose-500 to-purple-600 text-white rounded-3xl p-5 shadow-[0_18px_35px_rgba(236,72,153,0.28)] hover:-translate-y-1 hover:shadow-[0_20px_42px_rgba(168,85,247,0.30)] transition-all duration-200 flex flex-col justify-between md:col-span-2 lg:col-span-2"
+            className="group w-full text-left bg-gradient-to-br from-pink-500 via-rose-500 to-purple-600 text-white rounded-3xl p-5 shadow-[0_18px_35px_rgba(236,72,153,0.28)] hover:-translate-y-1 hover:shadow-[0_20px_42px_rgba(168,85,247,0.30)] transition-all duration-200 flex flex-col justify-between md:col-span-2 lg:col-span-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-pink-300"
           >
             <div>
               <div className="flex items-center justify-between">
@@ -597,14 +663,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-white/20 flex items-center justify-between text-xs font-bold text-white">
-              <span>+50 XP & Helden-Abzeichen</span>
+              <span>+60 XP beim Sieg</span>
               <span className="group-hover:translate-x-1 transition-transform flex items-center gap-1">
                 In den Kampf ziehen <Swords className="w-4 h-4" />
               </span>
             </div>
+          </button>
           </div>
         </div>
-      </div>
     </>
   )}
 </div>

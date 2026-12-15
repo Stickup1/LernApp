@@ -25,8 +25,8 @@ const getSafeProfileAccent = (name: string, index?: number): ProfileAccent => {
 export const INITIAL_PROGRESS: UserProgress = {
   xp: 0,
   level: 1,
-  streakDays: 1,
-  lastActiveDate: new Date().toISOString().split('T')[0],
+  streakDays: 0,
+  lastActiveDate: '',
   wordsPracticedToday: 0,
   monsterDefeatedCount: 0,
   soundEnabled: true,
@@ -47,10 +47,35 @@ export const createProfile = (
   accentColor: accentColor || getSafeProfileAccent(name.trim() || 'Lernheld'),
   progress: {
     ...progress,
-    lastActiveDate: new Date().toISOString().split('T')[0],
   },
   units,
 });
+
+const getLocalDateKey = (date = new Date()): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+export const recordWordPractice = (progress: UserProgress, date = new Date()): UserProgress => {
+  const today = getLocalDateKey(date);
+  const yesterdayDate = new Date(date);
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterday = getLocalDateKey(yesterdayDate);
+  const practicedToday = progress.lastActiveDate === today;
+
+  return {
+    ...progress,
+    lastActiveDate: today,
+    wordsPracticedToday: practicedToday ? progress.wordsPracticedToday + 1 : 1,
+    streakDays: practicedToday
+      ? progress.streakDays
+      : progress.lastActiveDate === yesterday
+        ? progress.streakDays + 1
+        : 1,
+  };
+};
 
 export const getStoredProfiles = (): LearnerProfile[] => {
   try {
@@ -72,15 +97,12 @@ export const getStoredProfiles = (): LearnerProfile[] => {
       return [fallbackProfile];
     }
 
-    const today = new Date().toISOString().split('T')[0];
-    const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+    const today = getLocalDateKey();
 
     return (parsed as LearnerProfile[]).map((profile, index) => {
       const progress = { ...INITIAL_PROGRESS, ...profile.progress };
 
       if (progress.lastActiveDate !== today) {
-        progress.streakDays = progress.lastActiveDate === yesterday ? progress.streakDays + 1 : 1;
-        progress.lastActiveDate = today;
         progress.wordsPracticedToday = 0;
       }
 
@@ -133,15 +155,8 @@ export const getStoredProgress = (): UserProgress => {
     if (!raw) return INITIAL_PROGRESS;
     const progress: UserProgress = { ...INITIAL_PROGRESS, ...JSON.parse(raw) };
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalDateKey();
     if (progress.lastActiveDate !== today) {
-      const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-      if (progress.lastActiveDate === yesterday) {
-        progress.streakDays += 1;
-      } else {
-        progress.streakDays = 1;
-      }
-      progress.lastActiveDate = today;
       progress.wordsPracticedToday = 0;
       saveStoredProgress(progress);
     }

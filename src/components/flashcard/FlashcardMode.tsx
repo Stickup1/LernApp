@@ -32,6 +32,9 @@ export const FlashcardMode: React.FC<FlashcardModeProps> = ({
   const [direction, setDirection] = useState<'en-de' | 'de-en'>('en-de');
   const [finished, setFinished] = useState(false);
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
+  const [totalXpEarned, setTotalXpEarned] = useState(0);
+  const [hasRetried, setHasRetried] = useState(false);
+  const [missRecorded, setMissRecorded] = useState(false);
   const [pronunciationFeedback, setPronunciationFeedback] = useState('');
   const [isListening, setIsListening] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -40,7 +43,7 @@ export const FlashcardMode: React.FC<FlashcardModeProps> = ({
   const currentWord = sessionWords[currentIndex];
 
   useEffect(() => {
-    resetCard();
+    inputRef.current?.focus();
   }, [currentIndex]);
 
   useEffect(() => {
@@ -57,6 +60,8 @@ export const FlashcardMode: React.FC<FlashcardModeProps> = ({
     setFeedback('idle');
     setShowSolution(false);
     setHintLevel(0);
+    setHasRetried(false);
+    setMissRecorded(false);
     setPronunciationFeedback('');
     setIsListening(false);
     setTimeout(() => inputRef.current?.focus(), 100);
@@ -84,7 +89,8 @@ export const FlashcardMode: React.FC<FlashcardModeProps> = ({
       setFeedback('correct');
       playSound('correct', soundEnabled);
       if (direction === 'de-en') speakEnglish(currentWord.en, 0.9, voiceAccent);
-      const earnedXp = hintLevel > 0 ? 8 : 12;
+      const earnedXp = hintLevel > 0 || hasRetried ? 8 : 12;
+      setTotalXpEarned(total => total + earnedXp);
       onAddXp(earnedXp);
       onUpdateWordBox(currentWord.id, Math.min(5, (currentWord.box || 1) + 1), true);
       setScore(s => ({ ...s, correct: s.correct + 1 }));
@@ -92,14 +98,22 @@ export const FlashcardMode: React.FC<FlashcardModeProps> = ({
       setTimeout(() => advance(), 1000);
     } else {
       setFeedback('wrong');
+      setHasRetried(true);
       playSound('wrong', soundEnabled);
-      onUpdateWordBox(currentWord.id, 1, false);
-      setScore(s => ({ ...s, wrong: s.wrong + 1 }));
     }
   };
 
+  const recordMiss = () => {
+    if (missRecorded) return;
+    onUpdateWordBox(currentWord.id, 1, false);
+    setMissRecorded(true);
+    setScore(s => ({ ...s, wrong: s.wrong + 1 }));
+  };
+
   const advance = () => {
+    if (feedback === 'wrong') recordMiss();
     if (currentIndex + 1 < sessionWords.length) {
+      resetCard();
       setCurrentIndex(i => i + 1);
     } else {
       setFinished(true);
@@ -184,7 +198,7 @@ export const FlashcardMode: React.FC<FlashcardModeProps> = ({
         </div>
         <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-2xl text-indigo-800 font-bold flex items-center justify-center gap-2">
           <Sparkles className="w-5 h-5 text-indigo-600" />
-          <span>+{score.correct * 12} XP gesammelt!</span>
+          <span>+{totalXpEarned} XP gesammelt!</span>
         </div>
         <div className="flex gap-3 justify-center">
           <button
@@ -193,6 +207,7 @@ export const FlashcardMode: React.FC<FlashcardModeProps> = ({
               setCurrentIndex(0);
               resetCard();
               setScore({ correct: 0, wrong: 0 });
+              setTotalXpEarned(0);
               setFinished(false);
             }}
             className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl flex items-center gap-2"
@@ -304,6 +319,16 @@ export const FlashcardMode: React.FC<FlashcardModeProps> = ({
         <div className="text-xs text-slate-400">Kasten-Fach {currentWord.box || 1} / 5</div>
       </div>
 
+      {feedback !== 'idle' && (
+        <p role="status" aria-live="polite" className="text-center text-sm font-bold text-slate-700">
+          {feedback === 'correct'
+            ? 'Richtig! Gut erinnert.'
+            : showSolution
+              ? `Die Lösung ist ${direction === 'en-de' ? currentWord.de : currentWord.en}.`
+              : 'Noch nicht ganz. Du kannst es erneut versuchen oder die Lösung ansehen.'}
+        </p>
+      )}
+
       {pronunciationFeedback && (
         <div className="rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-bold text-violet-800">
           {pronunciationFeedback}
@@ -327,7 +352,7 @@ export const FlashcardMode: React.FC<FlashcardModeProps> = ({
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
-          disabled={feedback === 'correct'}
+          disabled={feedback === 'correct' || showSolution}
           className={`w-full py-4 px-5 text-xl font-bold rounded-2xl border-2 outline-none transition-all ${
             feedback === 'correct'
               ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
@@ -339,10 +364,10 @@ export const FlashcardMode: React.FC<FlashcardModeProps> = ({
 
         <button
           type="submit"
-          disabled={feedback === 'correct' || !inputVal.trim()}
+          disabled={feedback === 'correct' || showSolution || !inputVal.trim()}
           className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black text-base rounded-2xl shadow-lg shadow-indigo-200 transition-all active:scale-95 flex items-center justify-center gap-2"
         >
-          <Check className="w-5 h-5" /> Überprüfen (+12 XP)
+          <Check className="w-5 h-5" /> Überprüfen
         </button>
       </form>
 
@@ -360,7 +385,11 @@ export const FlashcardMode: React.FC<FlashcardModeProps> = ({
           {feedback === 'wrong' && !showSolution && (
             <button
               type="button"
-              onClick={() => { setShowSolution(true); if (direction === 'de-en') speakEnglish(currentWord.en, 0.9, voiceAccent); }}
+              onClick={() => {
+                setShowSolution(true);
+                recordMiss();
+                if (direction === 'de-en') speakEnglish(currentWord.en, 0.9, voiceAccent);
+              }}
               className="flex items-center gap-1.5 hover:text-indigo-600 transition-colors"
             >
               <Eye className="w-4 h-4" /> Lösung zeigen

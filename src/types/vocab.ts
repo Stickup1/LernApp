@@ -41,7 +41,7 @@ export interface UserProgress {
   xp: number;
   level: number;
   streakDays: number;
-  lastActiveDate: string; // YYYY-MM-DD
+  lastActiveDate: string; // YYYY-MM-DD of the last meaningful practice
   wordsPracticedToday: number;
   monsterDefeatedCount: number;
   soundEnabled: boolean;
@@ -63,6 +63,8 @@ export interface LearnerProfile {
 export type LearningMode = 
   | 'dashboard'
   | 'flashcards'
+  | 'review'
+  | 'quiz'
   | 'memory'
   | 'scramble'
   | 'writing'

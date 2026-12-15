@@ -48,8 +48,10 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
         {/* Brand / Logo */}
         <button
+          type="button"
           onClick={() => onSelectMode('dashboard')}
-          className="flex items-center gap-2 group text-left focus:outline-none"
+          aria-label="Zur Lernübersicht"
+          className="flex items-center gap-2 group text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300 rounded-xl"
         >
           <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white flex items-center justify-center font-bold text-xl shadow-md shadow-indigo-200 group-hover:scale-105 transition-transform">
             ⚡
@@ -78,7 +80,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Streak Flame */}
           <div
-            title={`Tages-Serie: ${progress.streakDays} Tage in Folge aktiv!`}
+            title={`Tages-Serie: ${progress.streakDays} Tage in Folge geübt`}
+            aria-label={`Übungsserie: ${progress.streakDays} Tage`}
+            role="img"
             className="flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-700 px-2.5 py-1 rounded-xl text-sm font-black shadow-xs"
           >
             <Flame className="w-4 h-4 fill-amber-500 text-amber-500 animate-pulse" />
@@ -107,7 +111,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <select
                 value={activeProfileId}
                 onChange={e => onSelectProfile(e.target.value)}
-                className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer"
+                className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer focus-visible:ring-4 focus-visible:ring-indigo-300 rounded"
                 aria-label="Profil auswählen"
               >
                 {profiles.map(profile => (
@@ -117,9 +121,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             </label>
 
             <button
+              type="button"
               onClick={onCreateProfile}
               title="Neues Lernprofil anlegen"
-              className="p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+              aria-label="Neues Lernprofil anlegen"
+              className="p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
             >
               <UserPlus className="w-4 h-4" />
             </button>
@@ -129,7 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <select
                 value={progress.voiceAccent}
                 onChange={e => onChangeVoiceAccent(e.target.value as EnglishAccent)}
-                className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer"
+                className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer focus-visible:ring-4 focus-visible:ring-indigo-300 rounded"
                 aria-label="Aussprache-Auswahl"
               >
                 <option value="en-GB">UK</option>
@@ -138,49 +144,59 @@ export const Navbar: React.FC<NavbarProps> = ({
             </label>
 
             <button
+              type="button"
               onClick={onExportData}
               title="Lernstand sichern"
-              className="p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+              aria-label="Lernstand exportieren"
+              className="p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
             >
               <Download className="w-4 h-4" />
             </button>
 
             <button
+              type="button"
               onClick={onImportData}
               title="Backup wiederherstellen"
-              className="p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+              aria-label="Backup importieren"
+              className="p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
             >
               <Upload className="w-4 h-4" />
             </button>
 
             <button
+              type="button"
               onClick={() => onSelectMode('dashboard')}
               title="Zurück zur Übersicht"
+              aria-label="Zur Lernübersicht"
               className={`p-2 rounded-xl transition-colors ${
                 currentMode === 'dashboard'
                   ? 'bg-indigo-100 text-indigo-700 font-bold'
                   : 'text-slate-600 hover:bg-slate-100'
-              }`}
+              } focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300`}
             >
               <Home className="w-5 h-5" />
             </button>
 
             <button
+              type="button"
               onClick={() => onSelectMode('manager')}
               title="Vokabeln verwalten & neue hinzufügen"
+              aria-label="Vokabeln verwalten"
               className={`p-2 rounded-xl transition-colors ${
                 currentMode === 'manager'
                   ? 'bg-indigo-100 text-indigo-700 font-bold'
                   : 'text-slate-600 hover:bg-slate-100'
-              }`}
+              } focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300`}
             >
               <Settings className="w-5 h-5" />
             </button>
 
             <button
+              type="button"
               onClick={onToggleSound}
               title={progress.soundEnabled ? 'Ton an' : 'Ton aus'}
-              className="p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+              aria-label={progress.soundEnabled ? 'Ton ausschalten' : 'Ton einschalten'}
+              className="p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
             >
               {progress.soundEnabled ? (
                 <Volume2 className="w-5 h-5 text-indigo-600" />

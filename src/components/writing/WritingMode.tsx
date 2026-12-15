@@ -30,6 +30,9 @@ export const WritingMode: React.FC<WritingModeProps> = ({
   const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [hintLevel, setHintLevel] = useState(0); // 0 = none, 1 = first letter, 2 = first 2 letters
   const [finished, setFinished] = useState(false);
+  const [totalXpEarned, setTotalXpEarned] = useState(0);
+  const [hasRetried, setHasRetried] = useState(false);
+  const [missRecorded, setMissRecorded] = useState(false);
   const [pronunciationFeedback, setPronunciationFeedback] = useState('');
   const [isListening, setIsListening] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -37,18 +40,32 @@ export const WritingMode: React.FC<WritingModeProps> = ({
 
   const currentWord = sessionWords[currentIndex];
 
-  useEffect(() => {
+  const resetCurrentWord = () => {
     stopListeningRef.current?.();
     stopListeningRef.current = null;
     setInputVal('');
     setShowSolution(false);
     setFeedback('idle');
     setHintLevel(0);
+    setHasRetried(false);
+    setMissRecorded(false);
     setPronunciationFeedback('');
     setIsListening(false);
-    setTimeout(() => {
-      inputRef.current?.focus();
-    }, 150);
+  };
+
+  const advance = () => {
+    if (currentIndex + 1 < sessionWords.length) {
+      resetCurrentWord();
+      setCurrentIndex(i => i + 1);
+    } else {
+      setFinished(true);
+      triggerConfetti();
+      playSound('victory', soundEnabled);
+    }
+  };
+
+  useEffect(() => {
+    inputRef.current?.focus();
   }, [currentIndex]);
 
   useEffect(() => {
@@ -75,7 +92,7 @@ export const WritingMode: React.FC<WritingModeProps> = ({
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!inputVal.trim() || feedback === 'correct') return;
+    if (!inputVal.trim() || feedback === 'correct' || showSolution) return;
 
     const userClean = normalize(inputVal);
     const targetClean = normalize(currentWord.en);
@@ -84,24 +101,26 @@ export const WritingMode: React.FC<WritingModeProps> = ({
       setFeedback('correct');
       playSound('correct', soundEnabled);
       speakEnglish(currentWord.en, 0.9, voiceAccent);
-      const earnedXp = hintLevel > 0 ? 10 : 20;
+      const earnedXp = hintLevel > 0 || hasRetried ? 10 : 20;
+      setTotalXpEarned(total => total + earnedXp);
       onAddXp(earnedXp);
       onUpdateWordBox(currentWord.id, Math.min(5, (currentWord.box || 1) + 1), true);
 
-      setTimeout(() => {
-        if (currentIndex + 1 < sessionWords.length) {
-          setCurrentIndex(i => i + 1);
-        } else {
-          setFinished(true);
-          triggerConfetti();
-          playSound('victory', soundEnabled);
-        }
-      }, 1200);
+      setTimeout(advance, 1200);
     } else {
       setFeedback('wrong');
+      setHasRetried(true);
       playSound('wrong', soundEnabled);
-      onUpdateWordBox(currentWord.id, 1, false);
     }
+  };
+
+  const handleRevealSolution = () => {
+    setShowSolution(true);
+    if (!missRecorded) {
+      onUpdateWordBox(currentWord.id, 1, false);
+      setMissRecorded(true);
+    }
+    speakEnglish(currentWord.en, 0.9, voiceAccent);
   };
 
   const handleShowHint = () => {
@@ -157,7 +176,7 @@ export const WritingMode: React.FC<WritingModeProps> = ({
         </div>
         <div className="p-4 bg-cyan-50 border border-cyan-200 rounded-2xl text-cyan-900 font-bold flex items-center justify-center gap-2">
           <Sparkles className="w-5 h-5 text-cyan-600" />
-          <span>+{sessionWords.length * 20} XP erhalten!</span>
+          <span>+{totalXpEarned} XP erhalten!</span>
         </div>
         <button
           onClick={onExit}
@@ -196,6 +215,14 @@ export const WritingMode: React.FC<WritingModeProps> = ({
         )}
       </div>
 
+      {feedback !== 'idle' && (
+        <p role="status" aria-live="polite" className="text-center text-sm font-bold text-slate-700">
+          {feedback === 'correct'
+            ? 'Richtig geschrieben!'
+            : 'Noch nicht ganz. Prüfe die Schreibweise und versuche es noch einmal.'}
+        </p>
+      )}
+
       {/* Input Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="relative">
@@ -211,6 +238,7 @@ export const WritingMode: React.FC<WritingModeProps> = ({
             autoComplete="off"
             autoCorrect="off"
             spellCheck="false"
+            disabled={showSolution || feedback === 'correct'}
             className={`w-full py-4 px-5 text-xl font-bold rounded-2xl border-2 outline-none transition-all ${
               feedback === 'correct'
                 ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
@@ -235,14 +263,24 @@ export const WritingMode: React.FC<WritingModeProps> = ({
 
         {/* Solution reveal */}
         {showSolution && (
-          <div className="text-center p-3 bg-indigo-50 border border-indigo-200 rounded-xl text-indigo-900 font-bold text-base flex items-center justify-center gap-2">
-            <span>Richtige Lösung: <strong>{currentWord.en}</strong></span>
+          <div className="space-y-3" role="status" aria-live="polite">
+            <div className="text-center p-3 bg-indigo-50 border border-indigo-200 rounded-xl text-indigo-900 font-bold text-base flex items-center justify-center gap-2">
+              <span>Richtige Lösung: <strong>{currentWord.en}</strong></span>
+              <button
+                type="button"
+                onClick={() => speakEnglish(currentWord.en, 0.9, voiceAccent)}
+                aria-label={`Aussprache von ${currentWord.en} anhören`}
+                className="p-1 hover:bg-indigo-100 rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
+              >
+                <Volume2 className="w-4 h-4 text-indigo-600" />
+              </button>
+            </div>
             <button
               type="button"
-              onClick={() => speakEnglish(currentWord.en, 0.9, voiceAccent)}
-              className="p-1 hover:bg-indigo-100 rounded-full"
+              onClick={advance}
+              className="w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-black text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
             >
-              <Volume2 className="w-4 h-4 text-indigo-600" />
+              Nächstes Wort →
             </button>
           </div>
         )}
@@ -275,6 +313,7 @@ export const WritingMode: React.FC<WritingModeProps> = ({
         <div className="flex gap-2">
           <button
             type="submit"
+            disabled={showSolution || feedback === 'correct' || !inputVal.trim()}
             className="flex-1 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base rounded-2xl shadow-lg shadow-indigo-200 transition-all active:scale-95 flex items-center justify-center gap-2"
           >
             <span>Überprüfen</span>
@@ -284,13 +323,14 @@ export const WritingMode: React.FC<WritingModeProps> = ({
       </form>
 
       {pronunciationFeedback && (
-        <div className="p-3 rounded-2xl border border-violet-200 bg-violet-50 text-sm font-bold text-violet-800">
+        <div role="status" aria-live="polite" className="p-3 rounded-2xl border border-violet-200 bg-violet-50 text-sm font-bold text-violet-800">
           {pronunciationFeedback}
         </div>
       )}
 
       {/* Helpful Actions */}
-      <div className="flex items-center justify-between text-xs font-bold text-slate-500 pt-2">
+      {!showSolution && (
+        <div className="flex items-center justify-between text-xs font-bold text-slate-500 pt-2">
         <button
           type="button"
           onClick={handleShowHint}
@@ -301,15 +341,13 @@ export const WritingMode: React.FC<WritingModeProps> = ({
 
         <button
           type="button"
-          onClick={() => {
-            setShowSolution(true);
-            speakEnglish(currentWord.en, 0.9, voiceAccent);
-          }}
+          onClick={handleRevealSolution}
           className="flex items-center gap-1.5 hover:text-indigo-600 transition-colors"
         >
           <Eye className="w-4 h-4" /> Lösung aufdecken
         </button>
-      </div>
+        </div>
+      )}
     </div>
   );
 };
